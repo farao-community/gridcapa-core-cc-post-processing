@@ -29,3 +29,9 @@ core-cc-post-processing:
         - FFG.IL14 FFG.IL13 2
         - FFG.IL14 FFG.IL13 3
       pra-name: PRA_HVDC_GILE_PIOSSASCO_2
+  pisa-hvdc:
+    virtual-hub-codes:
+      - "IT_PISA1"
+      - "FR_PISA1"
+      - "IT_PISA2"
+      - "FR_PISA2"

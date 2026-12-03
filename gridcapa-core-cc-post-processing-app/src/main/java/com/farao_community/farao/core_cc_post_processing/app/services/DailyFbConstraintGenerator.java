@@ -6,6 +6,7 @@
  */
 package com.farao_community.farao.core_cc_post_processing.app.services;
 
+import com.farao_community.farao.core_cc_post_processing.app.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.core_cc_post_processing.app.entities.HourlyFbConstraintInfo;
 import com.farao_community.farao.core_cc_post_processing.app.exception.CoreCCPostProcessingInternalException;
 import com.farao_community.farao.core_cc_post_processing.app.util.IntervalUtil;
@@ -16,6 +17,7 @@ import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.api.parameters.JsonCracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.FlowBasedConstraintDocument;
 import com.powsybl.openrao.virtualhubs.InternalHvdc;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.powsybl.openrao.virtualhubs.xml.XmlVirtualHubsConfiguration;
 import org.slf4j.Logger;
@@ -48,9 +50,12 @@ public class DailyFbConstraintGenerator {
     public static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
     private static final Logger LOGGER = LoggerFactory.getLogger(DailyFbConstraintGenerator.class);
     private final MinioAdapter minioAdapter;
+    private final PisaHvdcConfiguration pisaHvdcConfiguration;
 
-    public DailyFbConstraintGenerator(MinioAdapter minioAdapter) {
+    public DailyFbConstraintGenerator(final MinioAdapter minioAdapter,
+                                      final PisaHvdcConfiguration pisaHvdcConfiguration) {
         this.minioAdapter = minioAdapter;
+        this.pisaHvdcConfiguration = pisaHvdcConfiguration;
     }
 
     public FlowBasedConstraintDocument generate(final Map<TaskDto, ProcessFileDto> raoResults,
@@ -68,6 +73,7 @@ public class DailyFbConstraintGenerator {
         ) {
             final VirtualHubsConfiguration virtualHubsConfiguration = XmlVirtualHubsConfiguration.importConfiguration(virtualHubsInputStream);
             final List<InternalHvdc> internalHvdcs = virtualHubsConfiguration.getInternalHvdcs();
+            final List<VirtualHub> virtualHubs = virtualHubsConfiguration.getVirtualHubs();
 
             final byte[] cracXmlBytes = getBytesFromInputStream(cracXmlInputStream);
             final FlowBasedConstraintDocument flowBasedConstraintDocument;
@@ -88,6 +94,7 @@ public class DailyFbConstraintGenerator {
                     flowBasedConstraintDocument,
                     cracCreationParameters,
                     internalHvdcs,
+                    virtualHubs,
                     hourlyFbConstraintInfos
                 ));
 
@@ -112,14 +119,23 @@ public class DailyFbConstraintGenerator {
                                            final FlowBasedConstraintDocument flowBasedConstraintDocument,
                                            final CracCreationParameters cracCreationParameters,
                                            final List<InternalHvdc> internalHvdcs,
+                                           final List<VirtualHub> virtualHubs,
                                            final List<HourlyFbConstraintInfo> hourlyFbConstraintInfos) {
         final Optional<TaskDto> taskDtoOptional = getTaskDtoOfInterval(interval, raoResults.keySet());
         if (taskDtoOptional.isPresent()) {
             final TaskDto taskDto = taskDtoOptional.get();
             try (final InputStream cracXmlInputStream = new ByteArrayInputStream(cracXmlBytes)) {
                 hourlyFbConstraintInfos.add(
-                    new HourlyFbConstraintInfoGenerator(flowBasedConstraintDocument, interval, taskDto, minioAdapter, cracCreationParameters, internalHvdcs)
-                        .generate(raoResults.get(taskDto), cgms.get(taskDto), cracXmlInputStream)
+                    new HourlyFbConstraintInfoGenerator(
+                        flowBasedConstraintDocument,
+                        interval,
+                        taskDto,
+                        minioAdapter,
+                        cracCreationParameters,
+                        internalHvdcs,
+                        virtualHubs,
+                        pisaHvdcConfiguration.getVirtualHubCodes()
+                    ).generate(raoResults.get(taskDto), cgms.get(taskDto), cracXmlInputStream)
                 );
             } catch (final IOException e) {
                 throw new CoreCCPostProcessingInternalException(

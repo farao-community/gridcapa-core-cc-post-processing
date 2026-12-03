@@ -35,6 +35,7 @@ import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.ObjectFactory;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.etso.TimeIntervalType;
 import com.powsybl.openrao.data.raoresult.api.RaoResult;
 import com.powsybl.openrao.virtualhubs.InternalHvdc;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import org.threeten.extra.Interval;
 
 import java.io.IOException;
@@ -68,14 +69,25 @@ class HourlyFbConstraintInfoGenerator {
     private final MinioAdapter minioAdapter;
     private final CracCreationParameters cracCreationParameters;
     private final List<InternalHvdc> internalHvdcs;
+    private final List<VirtualHub> virtualHubs;
+    private final List<String> pisaVirtualHubsCodes;
 
-    HourlyFbConstraintInfoGenerator(FlowBasedConstraintDocument flowBasedConstraintDocument, Interval interval, TaskDto taskDto, MinioAdapter minioAdapter, CracCreationParameters cracCreationParameters, final List<InternalHvdc> internalHvdcs) {
+    HourlyFbConstraintInfoGenerator(final FlowBasedConstraintDocument flowBasedConstraintDocument,
+                                    final Interval interval,
+                                    final TaskDto taskDto,
+                                    final MinioAdapter minioAdapter,
+                                    final CracCreationParameters cracCreationParameters,
+                                    final List<InternalHvdc> internalHvdcs,
+                                    final List<VirtualHub> virtualHubs,
+                                    final List<String> pisaVirtualHubsCodes) {
         this.flowBasedConstraintDocument = flowBasedConstraintDocument;
         this.interval = interval;
         this.taskDto = taskDto;
         this.minioAdapter = minioAdapter;
         this.cracCreationParameters = cracCreationParameters;
         this.internalHvdcs = internalHvdcs;
+        this.virtualHubs = virtualHubs;
+        this.pisaVirtualHubsCodes = pisaVirtualHubsCodes;
     }
 
     HourlyFbConstraintInfo generate(ProcessFileDto raoResultProcessFile, ProcessFileDto cgmProcessFile, InputStream cracInputStream) {
@@ -109,13 +121,16 @@ class HourlyFbConstraintInfoGenerator {
     private HourlyFbConstraintInfo getInfoForSuccessfulInterval(final ProcessFileDto raoResultProcessFile,
                                                                 final ProcessFileDto cgmProcessFile,
                                                                 final InputStream cracInputStream) {
-        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = new FbConstraintCracCreationParameters();
-        fbConstraintCracCreationParameters.setTimestamp(taskDto.getTimestamp());
-        fbConstraintCracCreationParameters.setInternalHvdcs(internalHvdcs);
-        cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, fbConstraintCracCreationParameters);
         final Network network = getNetworkOfTaskDto(cgmProcessFile);
 
-        final FbConstraintCreationContext cracCreationContext = (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
+        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = new FbConstraintCracCreationParameters();
+        fbConstraintCracCreationParameters.setTimestamp(taskDto.getTimestamp());
+        fbConstraintCracCreationParameters.addHvdcElementsFromInternalHvdcs(internalHvdcs);
+        fbConstraintCracCreationParameters.addHvdcElementsFromVirtualHubs(virtualHubs, pisaVirtualHubsCodes, network);
+        cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, fbConstraintCracCreationParameters);
+
+        final FbConstraintCreationContext cracCreationContext =
+            (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
         final RaoResult raoResult = getRaoResultOfTaskDto(cracCreationContext.getCrac(), raoResultProcessFile);
 
         final Map<State, String> statesWithCra = getUIDOfStatesWithCra(cracCreationContext, raoResult, taskDto.getTimestamp().toString());

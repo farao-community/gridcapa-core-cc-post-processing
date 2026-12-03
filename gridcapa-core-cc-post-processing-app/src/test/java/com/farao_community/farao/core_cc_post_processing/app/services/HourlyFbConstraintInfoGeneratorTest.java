@@ -84,7 +84,9 @@ class HourlyFbConstraintInfoGeneratorTest {
         doReturn(raoResultIS).when(minioAdapter).getFileFromFullPath("raoResult.json");
         //crac creation parameters
         final CracCreationParameters cracCreationParameters = JsonCracCreationParameters.read(getClass().getResourceAsStream("/crac/cracCreationParameters.json"));
-        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(nativeCrac, interval, taskDto, minioAdapter, cracCreationParameters, List.of());
+        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
+            nativeCrac, interval, taskDto, minioAdapter, cracCreationParameters, List.of(), List.of(), List.of()
+        );
         final ProcessFileDto processFileDto = new ProcessFileDto("raoResult.json", "", ProcessFileStatus.VALIDATED, "raoResult.json", "docId", OffsetDateTime.now());
         final ProcessFileDto cgmProcessFile = new ProcessFileDto("network.uct", "", ProcessFileStatus.VALIDATED, "network.uct", "docId", OffsetDateTime.now());
         //
@@ -118,7 +120,9 @@ class HourlyFbConstraintInfoGeneratorTest {
 
     @Test
     void generateForNullTask() {
-        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(nativeCrac, interval, null, minioAdapter, new CracCreationParameters(), List.of());
+        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
+            nativeCrac, interval, null, minioAdapter, new CracCreationParameters(), List.of(), List.of(), List.of()
+        );
         HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(null, null, null);
         checkCriticalBranches(hourlyFbConstraintInfo);
     }
@@ -126,7 +130,9 @@ class HourlyFbConstraintInfoGeneratorTest {
     @Test
     void generateForNotSuccessfulTask() {
         taskDto = Utils.ERROR_TASK_2023;
-        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(nativeCrac, interval, taskDto, minioAdapter, new CracCreationParameters(), List.of());
+        HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
+            nativeCrac, interval, taskDto, minioAdapter, new CracCreationParameters(), List.of(), List.of(), List.of()
+        );
         HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(null, null, cracInputStream);
         checkCriticalBranches(hourlyFbConstraintInfo);
     }
