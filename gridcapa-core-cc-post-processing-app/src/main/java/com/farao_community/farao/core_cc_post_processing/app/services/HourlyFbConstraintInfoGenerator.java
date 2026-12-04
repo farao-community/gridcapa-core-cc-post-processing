@@ -7,15 +7,12 @@
 package com.farao_community.farao.core_cc_post_processing.app.services;
 
 import com.farao_community.farao.core_cc_post_processing.app.entities.HourlyFbConstraintInfo;
-import com.farao_community.farao.core_cc_post_processing.app.exception.CoreCCPostProcessingInternalException;
 import com.farao_community.farao.core_cc_post_processing.app.util.IntervalUtil;
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileDto;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInternalException;
-import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openrao.data.crac.api.Crac;
 import com.powsybl.openrao.data.crac.api.CracCreationContext;
 import com.powsybl.openrao.data.crac.api.RemedialAction;
 import com.powsybl.openrao.data.crac.api.State;
@@ -25,9 +22,9 @@ import com.powsybl.openrao.data.crac.api.rangeaction.PstRangeAction;
 import com.powsybl.openrao.data.crac.api.rangeaction.RangeAction;
 import com.powsybl.openrao.data.crac.io.commons.api.ImportStatus;
 import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext;
-import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintImporter;
 import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.ActionType;
+import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.ActionsSetType;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.CriticalBranchType;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.FlowBasedConstraintDocument;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.IndependantComplexVariant;
@@ -38,8 +35,6 @@ import com.powsybl.openrao.virtualhubs.InternalHvdc;
 import com.powsybl.openrao.virtualhubs.VirtualHub;
 import org.threeten.extra.Interval;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.Serializable;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -66,7 +61,7 @@ class HourlyFbConstraintInfoGenerator {
     private final FlowBasedConstraintDocument flowBasedConstraintDocument;
     private final Interval interval;
     private final TaskDto taskDto;
-    private final MinioAdapter minioAdapter;
+    private final FileImporter fileImporter;
     private final CracCreationParameters cracCreationParameters;
     private final List<InternalHvdc> internalHvdcs;
     private final List<VirtualHub> virtualHubs;
@@ -75,7 +70,7 @@ class HourlyFbConstraintInfoGenerator {
     HourlyFbConstraintInfoGenerator(final FlowBasedConstraintDocument flowBasedConstraintDocument,
                                     final Interval interval,
                                     final TaskDto taskDto,
-                                    final MinioAdapter minioAdapter,
+                                    final FileImporter fileImporter,
                                     final CracCreationParameters cracCreationParameters,
                                     final List<InternalHvdc> internalHvdcs,
                                     final List<VirtualHub> virtualHubs,
@@ -83,21 +78,21 @@ class HourlyFbConstraintInfoGenerator {
         this.flowBasedConstraintDocument = flowBasedConstraintDocument;
         this.interval = interval;
         this.taskDto = taskDto;
-        this.minioAdapter = minioAdapter;
+        this.fileImporter = fileImporter;
         this.cracCreationParameters = cracCreationParameters;
         this.internalHvdcs = internalHvdcs;
         this.virtualHubs = virtualHubs;
         this.pisaVirtualHubsCodes = pisaVirtualHubsCodes;
     }
 
-    HourlyFbConstraintInfo generate(ProcessFileDto raoResultProcessFile, ProcessFileDto cgmProcessFile, InputStream cracInputStream) {
+    HourlyFbConstraintInfo generate(ProcessFileDto raoResultProcessFile, ProcessFileDto cgmProcessFile, ProcessFileDto cracProcessFile) {
         if (taskDto == null || !taskDto.getStatus().equals(TaskStatus.SUCCESS)) {
             return getInfoForNonRequestedOrFailedInterval();
         }
         if (raoResultProcessFile == null) {
             throw new CoreCCInternalException(String.format("raoResult is null although task status is %s", taskDto.getStatus().toString()));
         }
-        return getInfoForSuccessfulInterval(raoResultProcessFile, cgmProcessFile, cracInputStream);
+        return getInfoForSuccessfulInterval(raoResultProcessFile, cgmProcessFile, cracProcessFile);
     }
 
     private HourlyFbConstraintInfo getInfoForNonRequestedOrFailedInterval() {
@@ -120,18 +115,18 @@ class HourlyFbConstraintInfoGenerator {
 
     private HourlyFbConstraintInfo getInfoForSuccessfulInterval(final ProcessFileDto raoResultProcessFile,
                                                                 final ProcessFileDto cgmProcessFile,
-                                                                final InputStream cracInputStream) {
-        final Network network = getNetworkOfTaskDto(cgmProcessFile);
+                                                                final ProcessFileDto cracFileDto) {
+        final Network network = fileImporter.importNetwork(cgmProcessFile);
 
-        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = new FbConstraintCracCreationParameters();
-        fbConstraintCracCreationParameters.setTimestamp(taskDto.getTimestamp());
-        fbConstraintCracCreationParameters.addHvdcElementsFromInternalHvdcs(internalHvdcs);
-        fbConstraintCracCreationParameters.addHvdcElementsFromVirtualHubs(virtualHubs, pisaVirtualHubsCodes, network);
+        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = fileImporter.getFbConstraintCracCreationParameters(
+            taskDto.getTimestamp(), internalHvdcs, virtualHubs, pisaVirtualHubsCodes, network
+        );
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, fbConstraintCracCreationParameters);
 
         final FbConstraintCreationContext cracCreationContext =
-            (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
-        final RaoResult raoResult = getRaoResultOfTaskDto(cracCreationContext.getCrac(), raoResultProcessFile);
+            (FbConstraintCreationContext) fileImporter.importCracCreationContext(cracFileDto, cracCreationParameters, network);
+
+        final RaoResult raoResult = fileImporter.importRaoResult(raoResultProcessFile, cracCreationContext.getCrac());
 
         final Map<State, String> statesWithCra = getUIDOfStatesWithCra(cracCreationContext, raoResult, taskDto.getTimestamp().toString());
 
@@ -187,7 +182,6 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private List<IndependantComplexVariant> getComplexVariantsOfSuccesfulInterval(FbConstraintCreationContext cracCreationContext, RaoResult raoResult, Map<State, String> statesWithCra) {
-
         List<IndependantComplexVariant> complexVariants = new ArrayList<>();
 
         TimeIntervalType ti = new TimeIntervalType();
@@ -212,22 +206,6 @@ class HourlyFbConstraintInfoGenerator {
         });
 
         return complexVariants;
-    }
-
-    private Network getNetworkOfTaskDto(ProcessFileDto cgmProcessFile) {
-        try (InputStream networkInputStream = minioAdapter.getFileFromFullPath(cgmProcessFile.getFilePath())) {
-            return Network.read(cgmProcessFile.getFilename(), networkInputStream);
-        } catch (IOException e) {
-            throw new CoreCCPostProcessingInternalException(String.format("Cannot import network of task %s", taskDto.getTimestamp()), e);
-        }
-    }
-
-    private RaoResult getRaoResultOfTaskDto(Crac crac, ProcessFileDto raoResultProcessFile) {
-        try (InputStream raoResultInputStream = minioAdapter.getFileFromFullPath(raoResultProcessFile.getFilePath())) {
-            return RaoResult.read(raoResultInputStream, crac);
-        } catch (IOException e) {
-            throw new CoreCCPostProcessingInternalException(String.format("Cannot import RAO result of hourly RAO response of instant %s", taskDto.getTimestamp()), e);
-        }
     }
 
     private static void setPermanentLimit(CriticalBranchType criticalBranch) {
@@ -259,7 +237,6 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private static String getMergedName(Set<NetworkAction> activatedNa, Set<RangeAction<?>> activatedRa) {
-
         String naNames = activatedNa.stream()
                 .map(RemedialAction::getName)
                 .collect(Collectors.joining(";"));
@@ -278,7 +255,6 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private String getTsoOrigin(Set<NetworkAction> activatedNa, Set<RangeAction<?>> activatedRa) {
-
         Set<String> raTsos = activatedNa.stream()
                 .map(RemedialAction::getOperator)
                 .filter(Objects::nonNull)
@@ -297,45 +273,45 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private static void updateComplexVariantWithNetworkAction(IndependantComplexVariant complexVariantToUpdate, IndependantComplexVariant refComplexVariant, String contingencyId) {
-
         IndependantComplexVariant temporaryClone = (IndependantComplexVariant) refComplexVariant.clone();
-        temporaryClone.getActionsSet().get(0).getAfterCOList().getAfterCOId().clear();
-        temporaryClone.getActionsSet().get(0).getAfterCOList().getAfterCOId().add(contingencyId);
-        complexVariantToUpdate.getActionsSet().add(temporaryClone.getActionsSet().get(0));
+        final ActionsSetType actionsSet = temporaryClone.getActionsSet().getFirst();
+        actionsSet.getAfterCOList().getAfterCOId().clear();
+        actionsSet.getAfterCOList().getAfterCOId().add(contingencyId);
+        complexVariantToUpdate.getActionsSet().add(actionsSet);
     }
 
     private static void updateComplexVariantWithPstAction(IndependantComplexVariant complexVariantToUpdate, IndependantComplexVariant refComplexVariant, String contingencyId, int tapPosition) {
-
         IndependantComplexVariant temporaryClone = (IndependantComplexVariant) refComplexVariant.clone();
 
-        temporaryClone.getActionsSet().get(0).getAfterCOList().getAfterCOId().clear();
-        temporaryClone.getActionsSet().get(0).getAfterCOList().getAfterCOId().add(contingencyId);
+        final ActionsSetType actionsSet = temporaryClone.getActionsSet().getFirst();
+        actionsSet.getAfterCOList().getAfterCOId().clear();
+        actionsSet.getAfterCOList().getAfterCOId().add(contingencyId);
 
         ObjectFactory objectFactory = new ObjectFactory();
         // remove range and relative range
-        List<ActionType> actions = temporaryClone.getActionsSet().get(0).getAction(); //only one actions set
+        List<ActionType> actions = actionsSet.getAction(); //only one actions set
         ActionType newAction = objectFactory.createActionType();
-        newAction.setType(actions.get(0).getType()); //only one action
-        newAction.getContent().add(actions.get(0).getContent().get(0)); //white space
-        newAction.getContent().add(actions.get(0).getContent().get(1)); //only keep branch
-        newAction.getContent().add(actions.get(0).getContent().get(actions.get(0).getContent().size() - 1)); //last white space
+        final ActionType action = actions.getFirst();
+        newAction.setType(action.getType()); //only one action
+        newAction.getContent().add(action.getContent().get(0)); //white space
+        newAction.getContent().add(action.getContent().get(1)); //only keep branch
+        newAction.getContent().add(action.getContent().getLast()); //last white space
         actions.clear();
         actions.add(newAction);
 
         // update complex variant value with tapPosition value
-        List<Serializable> contents = temporaryClone.getActionsSet().get(0).getAction().get(0).getContent();
+        List<Serializable> contents = actionsSet.getAction().getFirst().getContent();
         //indentation is not correct when <value> is added, need to remove contents.last and add contents.first to have the correct indentation
-        Serializable lastLine = contents.get(contents.size() - 1);
-        contents.remove(contents.size() - 1); //remove last line
-        contents.add(contents.get(0)); //white space line
+        Serializable lastLine = contents.getLast();
+        contents.removeLast(); //remove last line
+        contents.add(contents.getFirst()); //white space line
         contents.add(objectFactory.createActionTypeValue(String.valueOf(tapPosition))); //value content
         contents.add(lastLine); //last white space
 
-        complexVariantToUpdate.getActionsSet().add(temporaryClone.getActionsSet().get(0));
+        complexVariantToUpdate.getActionsSet().add(actionsSet);
     }
 
     private static Map<State, String> getUIDOfStatesWithCra(CracCreationContext cracCreationContext, RaoResult raoResult, String instant) {
-
         int hour = OffsetDateTime.parse(instant).getHour();
         int uniqueIdIterator = 1;
         Map<State, String> stateMap = new HashMap<>();
@@ -350,7 +326,6 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private static Map<String, CriticalBranchType> getCriticalBranchesForInstant(OffsetDateTime offsetDateTime, FlowBasedConstraintDocument flowBasedConstraintDocument) {
-
         Map<String, CriticalBranchType> nativeCbs = new HashMap<>();
 
         for (CriticalBranchType cb : flowBasedConstraintDocument.getCriticalBranches().getCriticalBranch()) {
@@ -362,7 +337,6 @@ class HourlyFbConstraintInfoGenerator {
     }
 
     private static Map<String, IndependantComplexVariant> getComplexVariantsForInstant(OffsetDateTime offsetDateTime, FlowBasedConstraintDocument flowBasedConstraintDocument) {
-
         Map<String, IndependantComplexVariant> nativeVariants = new HashMap<>();
 
         for (IndependantComplexVariant cv : flowBasedConstraintDocument.getComplexVariants().getComplexVariant()) {

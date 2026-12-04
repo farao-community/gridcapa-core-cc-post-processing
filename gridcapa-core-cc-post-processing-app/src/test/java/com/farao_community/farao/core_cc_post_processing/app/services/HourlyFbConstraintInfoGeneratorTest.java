@@ -11,28 +11,33 @@ import com.farao_community.farao.core_cc_post_processing.app.entities.HourlyFbCo
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileDto;
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileStatus;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
-import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
+import com.powsybl.iidm.network.Network;
+import com.powsybl.openrao.data.crac.api.Crac;
+import com.powsybl.openrao.data.crac.api.CracCreationContext;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.api.parameters.JsonCracCreationParameters;
+import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintImporter;
+import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.FlowBasedConstraintDocument;
+import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.IndependantComplexVariant;
+import com.powsybl.openrao.data.raoresult.api.RaoResult;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Unmarshaller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.threeten.extra.Interval;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 
-import static com.farao_community.farao.core_cc_post_processing.app.util.CracUtil.importNativeCrac;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
@@ -41,66 +46,91 @@ import static org.mockito.Mockito.mock;
  */
 class HourlyFbConstraintInfoGeneratorTest {
 
-    private FlowBasedConstraintDocument nativeCrac;
+    private final OffsetDateTime timestamp = OffsetDateTime.parse("2023-08-21T15:30Z");
     private final Instant instantStart = Instant.parse("2023-08-21T15:16:00Z");
     private final Instant instantEnd = Instant.parse("2023-08-21T15:17:00Z");
     private final Interval interval = Interval.of(instantStart, instantEnd);
-    private TaskDto taskDto;
-    private final MinioAdapter minioAdapter = mock(MinioAdapter.class);
-    private InputStream networkIS;
-    private InputStream raoResultIS;
-    private InputStream cracInputStream;
+    private final FileImporter fileImporter = mock(FileImporter.class);
+    private Network network;
+    private CracCreationContext cracCreationContext;
+    private Crac crac;
+    private FlowBasedConstraintDocument nativeCrac;
+    private RaoResult raoResult;
 
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() throws IOException, JAXBException {
+        importNetwork();
+        importCracCreationContext();
         importCrac();
+        importNativeCrac();
+        importRaoResult();
     }
 
-    private void importCrac() throws IOException {
-        Path cracPath = Paths.get(Objects.requireNonNull(getClass().getResource("/services/crac.xml")).getPath());
-        File cracFile = new File(cracPath.toString());
-        cracInputStream = new FileInputStream(cracFile);
-        nativeCrac = importNativeCrac(new FileInputStream(cracFile));
+    private void importNetwork() {
+        final InputStream networkInputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/network.uct"));
+        network = Network.read("network.uct", networkInputStream);
     }
 
-    private void importNetwork() throws FileNotFoundException {
-        Path networkPath = Paths.get(Objects.requireNonNull(getClass().getResource("/services/network.uct")).getPath());
-        File networkFile = new File(networkPath.toString());
-        networkIS = new FileInputStream(networkFile);
+    private FbConstraintCracCreationParameters getFbConstraintCracCreationParameters() {
+        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = new FbConstraintCracCreationParameters();
+        fbConstraintCracCreationParameters.setTimestamp(timestamp);
+        return fbConstraintCracCreationParameters;
     }
 
-    private void importRaoResult() throws FileNotFoundException {
-        Path raoResultPath = Paths.get(Objects.requireNonNull(getClass().getResource("/services/raoResult.json")).getPath());
-        File raoResultFile = new File(raoResultPath.toString());
-        raoResultIS = new FileInputStream(raoResultFile);
+    private void importCracCreationContext() {
+        final CracCreationParameters cracCreationParameters = JsonCracCreationParameters.read(getClass().getResourceAsStream("/crac/cracCreationParameters.json"));
+        cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, getFbConstraintCracCreationParameters());
+
+        final InputStream cracInputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/crac.xml"));
+        cracCreationContext = new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
+    }
+
+    private void importCrac() {
+        importCracCreationContext();
+        crac = cracCreationContext.getCrac();
+    }
+
+    private void importNativeCrac() throws JAXBException {
+        final Unmarshaller fbConstraintDocumentUnmarshaller = JAXBContext.newInstance(FlowBasedConstraintDocument.class).createUnmarshaller();
+        final InputStream cracInputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/crac.xml"));
+        nativeCrac = (FlowBasedConstraintDocument) fbConstraintDocumentUnmarshaller.unmarshal(cracInputStream);
+    }
+
+    private void importRaoResult() throws IOException {
+        final InputStream raoResultInputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/raoResult.json"));
+        raoResult = RaoResult.read(raoResultInputStream, crac);
     }
 
     @Test
-    void generate() throws FileNotFoundException {
-        importNetwork();
-        importRaoResult();
-        taskDto = Utils.SUCCESS_TASK_2023;
-        doReturn(networkIS).when(minioAdapter).getFileFromFullPath("network.uct");
-        doReturn(raoResultIS).when(minioAdapter).getFileFromFullPath("raoResult.json");
+    void generate() {
+        final ProcessFileDto networkProcessFile = new ProcessFileDto("network.uct", "", ProcessFileStatus.VALIDATED, "network.uct", "docId", OffsetDateTime.now());
+        final ProcessFileDto cracProcessFile = new ProcessFileDto("crac.xml", "", ProcessFileStatus.VALIDATED, "crac.xml", "docId", OffsetDateTime.now());
+        final ProcessFileDto raoResultProcessFile = new ProcessFileDto("raoResult.json", "", ProcessFileStatus.VALIDATED, "raoResult.json", "docId", OffsetDateTime.now());
+
+        final TaskDto taskDto = Utils.SUCCESS_TASK_2023;
+        doReturn(network).when(fileImporter).importNetwork(networkProcessFile);
+        doReturn(getFbConstraintCracCreationParameters()).when(fileImporter).getFbConstraintCracCreationParameters(any(), any(), any(), any(), eq(network));
+        doReturn(crac).when(fileImporter).importCrac(eq(cracProcessFile), any(), eq(network));
+        doReturn(cracCreationContext).when(fileImporter).importCracCreationContext(eq(cracProcessFile), any(), eq(network));
+        doReturn(nativeCrac).when(fileImporter).importNativeCrac(cracProcessFile);
+        doReturn(raoResult).when(fileImporter).importRaoResult(raoResultProcessFile, crac);
         //crac creation parameters
         final CracCreationParameters cracCreationParameters = JsonCracCreationParameters.read(getClass().getResourceAsStream("/crac/cracCreationParameters.json"));
         HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
-            nativeCrac, interval, taskDto, minioAdapter, cracCreationParameters, List.of(), List.of(), List.of()
+            nativeCrac, interval, taskDto, fileImporter, cracCreationParameters, List.of(), List.of(), List.of()
         );
-        final ProcessFileDto processFileDto = new ProcessFileDto("raoResult.json", "", ProcessFileStatus.VALIDATED, "raoResult.json", "docId", OffsetDateTime.now());
-        final ProcessFileDto cgmProcessFile = new ProcessFileDto("network.uct", "", ProcessFileStatus.VALIDATED, "network.uct", "docId", OffsetDateTime.now());
-        //
-        HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(processFileDto, cgmProcessFile, cracInputStream);
+        HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(raoResultProcessFile, networkProcessFile, cracProcessFile);
         checkCriticalBranchesWithTatlPatl(hourlyFbConstraintInfo);
         checkComplexVariants(hourlyFbConstraintInfo);
     }
 
     private static void checkComplexVariants(HourlyFbConstraintInfo hourlyFbConstraintInfo) {
         assertEquals(1, hourlyFbConstraintInfo.getComplexVariants().size());
-        assertEquals("CRA_150001", hourlyFbConstraintInfo.getComplexVariants().get(0).getId());
-        assertEquals(2, hourlyFbConstraintInfo.getComplexVariants().get(0).getActionsSet().size());
-        assertEquals("open_fr1_fr3", hourlyFbConstraintInfo.getComplexVariants().get(0).getActionsSet().get(0).getName());
-        assertEquals("pst_be", hourlyFbConstraintInfo.getComplexVariants().get(0).getActionsSet().get(1).getName());
+        final IndependantComplexVariant independantComplexVariant = hourlyFbConstraintInfo.getComplexVariants().getFirst();
+        assertEquals("CRA_150001", independantComplexVariant.getId());
+        assertEquals(2, independantComplexVariant.getActionsSet().size());
+        assertEquals("open_fr1_fr3", independantComplexVariant.getActionsSet().get(0).getName());
+        assertEquals("pst_be", independantComplexVariant.getActionsSet().get(1).getName());
     }
 
     private static void checkCriticalBranchesWithTatlPatl(HourlyFbConstraintInfo hourlyFbConstraintInfo) {
@@ -121,7 +151,7 @@ class HourlyFbConstraintInfoGeneratorTest {
     @Test
     void generateForNullTask() {
         HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
-            nativeCrac, interval, null, minioAdapter, new CracCreationParameters(), List.of(), List.of(), List.of()
+            nativeCrac, interval, null, fileImporter, new CracCreationParameters(), List.of(), List.of(), List.of()
         );
         HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(null, null, null);
         checkCriticalBranches(hourlyFbConstraintInfo);
@@ -129,11 +159,13 @@ class HourlyFbConstraintInfoGeneratorTest {
 
     @Test
     void generateForNotSuccessfulTask() {
-        taskDto = Utils.ERROR_TASK_2023;
+        final TaskDto taskDto = Utils.ERROR_TASK_2023;
+        final ProcessFileDto cracProcessFile = new ProcessFileDto("crac.xml", "", ProcessFileStatus.VALIDATED, "crac.xml", "docId", OffsetDateTime.now());
+
         HourlyFbConstraintInfoGenerator hourlyFbConstraintInfoGenerator = new HourlyFbConstraintInfoGenerator(
-            nativeCrac, interval, taskDto, minioAdapter, new CracCreationParameters(), List.of(), List.of(), List.of()
+            nativeCrac, interval, taskDto, fileImporter, new CracCreationParameters(), List.of(), List.of(), List.of()
         );
-        HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(null, null, cracInputStream);
+        HourlyFbConstraintInfo hourlyFbConstraintInfo = hourlyFbConstraintInfoGenerator.generate(null, null, cracProcessFile);
         checkCriticalBranches(hourlyFbConstraintInfo);
     }
 

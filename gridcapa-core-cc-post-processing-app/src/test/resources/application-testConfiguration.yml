@@ -1,0 +1,13 @@
+core-cc-post-processing:
+  pisa-hvdc:
+    virtual-hub-codes:
+      - "IT_PISA1"
+      - "FR_PISA1"
+      - "IT_PISA2"
+      - "FR_PISA2"
+  process:
+    tag: CORE_CC
+    timezone: CET
+  url:
+    task-manager-timestamp-url: http://localhost:8080/tasks/
+    task-manager-business-date-url: http://localhost:8080/tasks/businessdate/

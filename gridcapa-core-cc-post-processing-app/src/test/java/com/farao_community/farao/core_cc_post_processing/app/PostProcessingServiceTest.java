@@ -7,6 +7,7 @@
 package com.farao_community.farao.core_cc_post_processing.app;
 
 import com.farao_community.farao.core_cc_post_processing.app.services.DailyFbConstraintGenerator;
+import com.farao_community.farao.core_cc_post_processing.app.services.FileImporter;
 import com.farao_community.farao.core_cc_post_processing.app.services.RefProgGenerator;
 import com.farao_community.farao.core_cc_post_processing.app.services.ZipAndUploadService;
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileDto;
@@ -14,7 +15,8 @@ import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileStatus;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCMetadata;
-import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,6 +24,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -29,6 +34,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -40,7 +46,6 @@ import static com.farao_community.farao.core_cc_post_processing.app.Utils.SUCCES
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -52,7 +57,7 @@ class PostProcessingServiceTest {
     @Mock
     private DailyFbConstraintGenerator dailyFbConstraintGenerator;
     @Mock
-    private MinioAdapter minioAdapterMock;
+    private FileImporter fileImporter;
     @Mock
     private RefProgGenerator refProgGenerator;
     @Mock
@@ -68,16 +73,12 @@ class PostProcessingServiceTest {
     private final TaskDto task = new TaskDto(UUID.fromString("00000000-0000-0000-0000-000000000001"), OffsetDateTime.parse("2019-01-08T12:30Z"), TaskStatus.SUCCESS, List.of(metadataProcessFile), List.of(), List.of(), List.of(), List.of(), List.of());
 
     @Test
-    void testProcessTasks() {
+    void testProcessTasks() throws IOException {
         //Given
-        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/metadata.json"))
-            .then(x -> getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/network.uct"))
-//            .then(x -> getClass().getResourceAsStream("/services/network.uct"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/raoResult.json"))
-//            .then(x -> getClass().getResourceAsStream("/services/raoResult.json"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/crac.xml"))
-//            .then(x -> getClass().getResourceAsStream("/services/f303-1/inputs/F301.xml"));
+        final InputStream inputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
+        when(fileImporter.importTaskMetadata(any()))
+            .thenReturn(new ObjectMapper().readValue(IOUtils.toString(inputStream, StandardCharsets.UTF_8), CoreCCMetadata.class));
+
         final ByteArrayOutputStream baos = mock(ByteArrayOutputStream.class);
         final byte[] bytes = new byte[0];
         when(baos.toByteArray()).thenReturn(bytes);
@@ -113,16 +114,12 @@ class PostProcessingServiceTest {
     }
 
     @Test
-    void testProcessTasksMissingOutputs() {
+    void testProcessTasksMissingOutputs() throws IOException {
         //Given
-        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/metadata.json"))
-            .then(x -> getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/network.uct"))
-//            .then(x -> getClass().getResourceAsStream("/services/network.uct"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/raoResult.json"))
-//            .then(x -> getClass().getResourceAsStream("/services/raoResult.json"));
-//        when(minioAdapterMock.getFileFromFullPath("/CORE/CC/crac.xml"))
-//            .then(x -> getClass().getResourceAsStream("/services/f303-1/inputs/F301.xml"));
+        final InputStream inputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
+        when(fileImporter.importTaskMetadata(any()))
+            .thenReturn(new ObjectMapper().readValue(IOUtils.toString(inputStream, StandardCharsets.UTF_8), CoreCCMetadata.class));
+
         final ByteArrayOutputStream baos = mock(ByteArrayOutputStream.class);
         final byte[] bytes = new byte[0];
         when(baos.toByteArray()).thenReturn(bytes);
@@ -157,9 +154,11 @@ class PostProcessingServiceTest {
     }
 
     @Test
-    void fetchMetadataFromMinio() {
+    void fetchMetadataFromMinio() throws IOException {
         final Map<TaskDto, ProcessFileDto> metadatas = Map.of(task, metadataProcessFile);
-        when(minioAdapterMock.getFileFromFullPath(anyString())).thenReturn(getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
+        final InputStream inputStream = Objects.requireNonNull(getClass().getResourceAsStream("/services/metadatas/coreCCMetadata.json"));
+        when(fileImporter.importTaskMetadata(any()))
+            .thenReturn(new ObjectMapper().readValue(IOUtils.toString(inputStream, StandardCharsets.UTF_8), CoreCCMetadata.class));
         final PostProcessingService.MetadataExtractedFromMinio metadataExtractedFromMinio = postProcessingService.fetchMetadataFromMinio(metadatas);
         final Map<UUID, CoreCCMetadata> metadataMap = metadataExtractedFromMinio.metadataMap();
         assertEquals(1, metadataMap.size());

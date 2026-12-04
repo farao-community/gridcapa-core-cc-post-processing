@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.io.InputStream;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,7 +30,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doAnswer;
 
 /**
  * @author Pengbo Wang {@literal <pengbo.wang at rte-international.com>}
@@ -58,23 +57,23 @@ class DailyFbConstraintGenerator1Test {
 
     @BeforeEach
     void setUp() {
-        InputStream inputCracXmlInputStream = getClass().getResourceAsStream("/services/f303-1/inputs/F301.xml");
-        doReturn(inputCracXmlInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/inputCracXml.xml");
+        doAnswer(x -> getClass().getResourceAsStream("/services/f303-1/inputs/F301.xml"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/inputCracXml.xml");
 
-        InputStream virtualHubInputStream = getClass().getResourceAsStream("/services/virtualhubs.xml");
-        doReturn(virtualHubInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/inputVirtualHub.xml");
+        doAnswer(x -> getClass().getResourceAsStream("/services/virtualhubs.xml"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/inputVirtualHub.xml");
 
-        InputStream network1InputStream = getClass().getResourceAsStream("/services/f303-1/inputs/networks/20190108_1230.xiidm");
-        doReturn(network1InputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/network1.xiidm");
+        doAnswer(x -> getClass().getResourceAsStream("/services/f303-1/inputs/networks/20190108_1230.xiidm"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/network1.xiidm");
 
-        InputStream raoResult1InputStream = getClass().getResourceAsStream("/services/f303-1/hourly_rao_results/20190108_1230/raoResult.json");
-        doReturn(raoResult1InputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult1.json");
+        doAnswer(x -> getClass().getResourceAsStream("/services/f303-1/hourly_rao_results/20190108_1230/raoResult.json"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult1.json");
 
-        InputStream network2InputStream = getClass().getResourceAsStream("/services/f303-1/inputs/networks/20190108_1330.xiidm");
-        doReturn(network2InputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/network2.xiidm");
+        doAnswer(x -> getClass().getResourceAsStream("/services/f303-1/inputs/networks/20190108_1330.xiidm"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/network2.xiidm");
 
-        InputStream raoResult2InputStream = getClass().getResourceAsStream("/services/f303-1/hourly_rao_results/20190108_1330/raoResult.json");
-        doReturn(raoResult2InputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult2.json");
+        doAnswer(x -> getClass().getResourceAsStream("/services/f303-1/hourly_rao_results/20190108_1330/raoResult.json"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult2.json");
 
         String timeStampBegin = "2019-01-07T23:00Z";
 

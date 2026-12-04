@@ -12,6 +12,7 @@ import com.farao_community.farao.core_cc_post_processing.app.exception.CoreCCPos
 import com.farao_community.farao.core_cc_post_processing.app.outputs.rao_response.ResponseMessageType;
 import com.farao_community.farao.core_cc_post_processing.app.services.CoreCCMetadataGenerator;
 import com.farao_community.farao.core_cc_post_processing.app.services.DailyFbConstraintGenerator;
+import com.farao_community.farao.core_cc_post_processing.app.services.FileImporter;
 import com.farao_community.farao.core_cc_post_processing.app.services.RaoResponseXmlGenerator;
 import com.farao_community.farao.core_cc_post_processing.app.services.RefProgGenerator;
 import com.farao_community.farao.core_cc_post_processing.app.services.ZipAndUploadService;
@@ -19,17 +20,11 @@ import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileDto;
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileStatus;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCMetadata;
-import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.FlowBasedConstraintDocument;
-import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -55,8 +50,8 @@ public class PostProcessingService {
     private static final String OUTPUTS_DIR = "RAO_OUTPUTS_DIR/";
 
     private final DailyFbConstraintGenerator dailyFbConstraintGenerator;
-    private final MinioAdapter minioAdapter;
     private final RefProgGenerator refProgGenerator;
+    private final FileImporter fileImporter;
     private final ZipAndUploadService zipAndUploadService;
 
     record MetadataExtractedFromMinio(Map<UUID, CoreCCMetadata> metadataMap,
@@ -66,12 +61,12 @@ public class PostProcessingService {
     }
 
     public PostProcessingService(final DailyFbConstraintGenerator dailyFbConstraintGenerator,
-                                 final MinioAdapter minioAdapter,
                                  final RefProgGenerator refProgGenerator,
+                                 final FileImporter fileImporter,
                                  final ZipAndUploadService zipAndUploadService) {
         this.dailyFbConstraintGenerator = dailyFbConstraintGenerator;
-        this.minioAdapter = minioAdapter;
         this.refProgGenerator = refProgGenerator;
+        this.fileImporter = fileImporter;
         this.zipAndUploadService = zipAndUploadService;
     }
 
@@ -244,27 +239,23 @@ public class PostProcessingService {
                                                   final Set<String> semComputationStartSet,
                                                   final Set<String> semComputationEndSet,
                                                   final Set<String> raoRequestInstantSet) {
-        try (final InputStream inputStream = minioAdapter.getFileFromFullPath(fileDto.getFilePath())) {
-            final CoreCCMetadata coreCCMetadata = new ObjectMapper().readValue(IOUtils.toString(inputStream, StandardCharsets.UTF_8), CoreCCMetadata.class);
+        final CoreCCMetadata coreCCMetadata = fileImporter.importTaskMetadata(fileDto);
 
-            metadataMap.put(taskId, coreCCMetadata);
-            timeIntervalSet.add(coreCCMetadata.getTimeInterval());
-            raoRequestFilenameSet.add(coreCCMetadata.getRaoRequestFileName());
-            correlationIdSet.add(coreCCMetadata.getCorrelationId());
-            requestReceivedInstantSet.add(coreCCMetadata.getRequestReceivedInstant());
-            // The following metadata can be null
-            Optional.ofNullable(coreCCMetadata.getContinentalComputationStart())
-                .ifPresent(continentalComputationStartSet::add);
-            Optional.ofNullable(coreCCMetadata.getContinentalComputationEnd())
-                .ifPresent(continentalComputationEndSet::add);
-            Optional.ofNullable(coreCCMetadata.getSemComputationStart())
-                .ifPresent(semComputationStartSet::add);
-            Optional.ofNullable(coreCCMetadata.getSemComputationEnd())
-                .ifPresent(semComputationEndSet::add);
-            Optional.ofNullable(coreCCMetadata.getRaoRequestInstant())
-                .ifPresent(raoRequestInstantSet::add);
-        } catch (IOException e) {
-            throw new CoreCCPostProcessingInternalException("Exception occurred while fetching individual metadata", e);
-        }
+        metadataMap.put(taskId, coreCCMetadata);
+        timeIntervalSet.add(coreCCMetadata.getTimeInterval());
+        raoRequestFilenameSet.add(coreCCMetadata.getRaoRequestFileName());
+        correlationIdSet.add(coreCCMetadata.getCorrelationId());
+        requestReceivedInstantSet.add(coreCCMetadata.getRequestReceivedInstant());
+        // The following metadata can be null
+        Optional.ofNullable(coreCCMetadata.getContinentalComputationStart())
+            .ifPresent(continentalComputationStartSet::add);
+        Optional.ofNullable(coreCCMetadata.getContinentalComputationEnd())
+            .ifPresent(continentalComputationEndSet::add);
+        Optional.ofNullable(coreCCMetadata.getSemComputationStart())
+            .ifPresent(semComputationStartSet::add);
+        Optional.ofNullable(coreCCMetadata.getSemComputationEnd())
+            .ifPresent(semComputationEndSet::add);
+        Optional.ofNullable(coreCCMetadata.getRaoRequestInstant())
+            .ifPresent(raoRequestInstantSet::add);
     }
 }

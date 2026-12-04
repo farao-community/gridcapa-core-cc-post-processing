@@ -24,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.io.InputStream;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
@@ -40,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doAnswer;
 
 /**
  * @author Pengbo Wang {@literal <pengbo.wang at rte-international.com>}
@@ -88,11 +87,11 @@ class DailyFbConstraintGenerator2Test {
         ProcessFileDto virtualHubProcessFile = new ProcessFileDto("/CORE/CC/inputVirtualHub.xml", "VIRTUALHUB", ProcessFileStatus.VALIDATED, "inputVirtualHub.xml", "docId", firstTimestamp);
 
         // "store" crac xml in dataBase
-        InputStream inputCracXmlInputStream = getClass().getResourceAsStream(bDir + iDir + ts + "_F301-crac.xml");
-        doReturn(inputCracXmlInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/inputCracXml.xml");
+        doAnswer(x -> getClass().getResourceAsStream(bDir + iDir + ts + "_F301-crac.xml"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/inputCracXml.xml");
 
-        InputStream virtualHubInputStream = getClass().getResourceAsStream("/services/virtualhubs.xml");
-        doReturn(virtualHubInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/inputVirtualHub.xml");
+        doAnswer(x -> getClass().getResourceAsStream("/services/virtualhubs.xml"))
+            .when(minioAdapter).getFileFromFullPath("/CORE/CC/inputVirtualHub.xml");
 
         // set results
         /*
@@ -128,12 +127,12 @@ class DailyFbConstraintGenerator2Test {
             ProcessFileDto raoResultProcessFile = new ProcessFileDto("/CORE/CC/raoResult" + hFile + ".json", "RAO_RESULT", ProcessFileStatus.VALIDATED, "raoResult" + hFile + ".json", "docId", timestamp);
 
             // "store" network in dataBase
-            InputStream networkInputStream = getClass().getResourceAsStream(bDir + iDir + hFile + "_network.uct");
-            doReturn(networkInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/network" + hFile + ".uct");
+            doAnswer(x -> getClass().getResourceAsStream(bDir + iDir + hFile + "_network.uct"))
+                .when(minioAdapter).getFileFromFullPath("/CORE/CC/network" + hFile + ".uct");
 
             // "store" raoResult in dataBase
-            InputStream raoResultInputStream = getClass().getResourceAsStream(bDir + oDir + hFile + "_raoResult.json");
-            doReturn(raoResultInputStream).when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult" + hFile + ".json");
+            doAnswer(x -> getClass().getResourceAsStream(bDir + oDir + hFile + "_raoResult.json"))
+                .when(minioAdapter).getFileFromFullPath("/CORE/CC/raoResult" + hFile + ".json");
 
             // add task
             final TaskDto taskDto = new TaskDto(UUID.fromString(baseUuid + h), timestamp, TaskStatus.SUCCESS, List.of(cracProcessFile, virtualHubProcessFile), List.of(cgmProcessFile, raoResultProcessFile), List.of(), List.of(), List.of(), List.of());
