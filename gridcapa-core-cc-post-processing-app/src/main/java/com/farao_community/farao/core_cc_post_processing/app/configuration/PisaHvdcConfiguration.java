@@ -10,7 +10,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com>}
@@ -18,9 +20,18 @@ import java.util.List;
 @Configuration
 @ConfigurationProperties("core-cc-post-processing.pisa-hvdc")
 public class PisaHvdcConfiguration {
+    private final Map<String, String> refprogTimeseriesToGenerators = new HashMap<>();
     private final List<String> virtualHubCodes = new ArrayList<>();
+
+    public Map<String, String> getRefprogTimeseriesToGenerators() {
+        return refprogTimeseriesToGenerators;
+    }
 
     public List<String> getVirtualHubCodes() {
         return virtualHubCodes;
+    }
+
+    public record RefprogTimeseriesToGenerator(String timeseriesId, String generatorId) {
+
     }
 }

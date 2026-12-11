@@ -116,7 +116,7 @@ class HourlyFbConstraintInfoGenerator {
     private HourlyFbConstraintInfo getInfoForSuccessfulInterval(final ProcessFileDto raoResultProcessFile,
                                                                 final ProcessFileDto cgmProcessFile,
                                                                 final ProcessFileDto cracFileDto) {
-        final Network network = fileImporter.importNetwork(cgmProcessFile);
+        final Network network = fileImporter.importNetwork(cgmProcessFile, virtualHubs);
 
         final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = fileImporter.getFbConstraintCracCreationParameters(
             taskDto.getTimestamp(), internalHvdcs, virtualHubs, pisaVirtualHubsCodes, network

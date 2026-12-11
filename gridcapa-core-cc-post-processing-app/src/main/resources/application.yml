@@ -10,6 +10,11 @@ core-cc-post-processing:
     tag: CORE_CC
     timezone: CET
   pisa-hvdc:
+    refprog-timeseries-to-generators:
+      INOR-FR_IT_SAV_PIE: "IPI_GI11_generator"
+      FR-FR_FR_SAV_PIE: "FG.ILE14_generator"
+      INOR-FR_IT_SAV_PIE_2: "IPI_GI12_generator"
+      FR-FR_FR_SAV_PIE_2: "FG.ILE12_generator"
     virtual-hub-codes:
       - "IT_PISA1"
       - "FR_PISA1"

@@ -53,6 +53,8 @@ class FileImporterTest {
     @InjectMocks
     private FileImporter fileImporter;
     @Mock
+    private CoreUcteNetworkImporter coreUcteNetworkImporter;
+    @Mock
     private MinioAdapter minioAdapter;
 
     private final ProcessFileDto networkProcessFile = new ProcessFileDto("network.uct", "", ProcessFileStatus.VALIDATED, "network.uct", "docId", OffsetDateTime.now());
@@ -99,8 +101,9 @@ class FileImporterTest {
 
     @Test
     void importNetworkTest() {
+        Mockito.doNothing().when(coreUcteNetworkImporter).processNetworkForCoreCC(Mockito.any(), Mockito.any());
         Mockito.when(minioAdapter.getFileFromFullPath("network.uct")).thenReturn(networkInputStream);
-        Assertions.assertThat(fileImporter.importNetwork(networkProcessFile)).isNotNull();
+        Assertions.assertThat(fileImporter.importNetwork(networkProcessFile, List.of())).isNotNull();
     }
 
     private static HvdcPole getHvdcPole(final String suffix) {

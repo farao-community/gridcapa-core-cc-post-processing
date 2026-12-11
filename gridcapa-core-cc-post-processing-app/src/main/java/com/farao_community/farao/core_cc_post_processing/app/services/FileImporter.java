@@ -41,20 +41,24 @@ import java.util.List;
  */
 @Service
 public class FileImporter {
+    private final CoreUcteNetworkImporter coreUcteNetworkImporter;
     private final MinioAdapter minioAdapter;
     private final Unmarshaller publicationDocumentUnmarshaller;
     private final Unmarshaller fbConstraintDocumentUnmarshaller;
 
-    public FileImporter(final MinioAdapter minioAdapter) throws JAXBException {
+    public FileImporter(final CoreUcteNetworkImporter coreUcteNetworkImporter, final MinioAdapter minioAdapter) throws JAXBException {
+        this.coreUcteNetworkImporter = coreUcteNetworkImporter;
         this.minioAdapter = minioAdapter;
 
         this.publicationDocumentUnmarshaller = JAXBContext.newInstance(PublicationDocument.class).createUnmarshaller();
         this.fbConstraintDocumentUnmarshaller = JAXBContext.newInstance(FlowBasedConstraintDocument.class).createUnmarshaller();
     }
 
-    public Network importNetwork(final ProcessFileDto cgmProcessFile) {
+    public Network importNetwork(final ProcessFileDto cgmProcessFile, final List<VirtualHub> virtualHubs) {
         try (final InputStream networkInputStream = minioAdapter.getFileFromFullPath(cgmProcessFile.getFilePath())) {
-            return Network.read(cgmProcessFile.getFilename(), networkInputStream);
+            final Network network = Network.read(cgmProcessFile.getFilename(), networkInputStream);
+            coreUcteNetworkImporter.processNetworkForCoreCC(network, virtualHubs);
+            return network;
         } catch (final IOException e) {
             throw new CoreCCPostProcessingInternalException(
                 String.format("Exception occurred during import of network %s", cgmProcessFile.getFilename()),

@@ -16,6 +16,8 @@ import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.openrao.data.crac.io.fbconstraint.xsd.FlowBasedConstraintDocument;
 import org.apache.commons.io.FileUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -32,9 +34,10 @@ import java.util.zip.ZipOutputStream;
 
 @Service
 public class ZipAndUploadService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ZipAndUploadService.class);
+    private static final String TMP = "/tmp/";
 
     private final MinioAdapter minioAdapter;
-    private static final String TMP = "/tmp/";
 
     public ZipAndUploadService(final MinioAdapter minioAdapter) {
         this.minioAdapter = minioAdapter;
@@ -46,6 +49,7 @@ public class ZipAndUploadService {
                                  final List<byte[]> logsList,
                                  final String businessDate,
                                  final int version) {
+        LOGGER.info("Starting zipAndUploadLogs for business date {}", businessDate);
         final byte[] zipResult;
         final String zipFilename = NamingRules.generateLogsZipFilename(businessDate, version);
         final String destinationPath = NamingRules.generateOutputsDestinationPath(targetMinioFolder, zipFilename);
@@ -70,6 +74,7 @@ public class ZipAndUploadService {
                                         final String correlationId,
                                         final String timeInterval,
                                         final int version) {
+        LOGGER.info("Starting zipCgmsAndSendToOutputs for business date {}", businessDate);
         final String zipTmpDir = TMP + "cgms_out/" + businessDate.toString() + "/";
         CgmHeaderXmlGenerator.generateCgmXmlHeaderFile(cgms.keySet(), zipTmpDir, businessDate, correlationId, timeInterval);
         copyFilesToTmpDir(cgms.values(), zipTmpDir, "CGM");
@@ -90,6 +95,7 @@ public class ZipAndUploadService {
                                         final Map<TaskDto, ProcessFileDto> cnes,
                                         final LocalDate businessDate,
                                         final int version) {
+        LOGGER.info("Starting zipCnesAndSendToOutputs for business date {}", businessDate);
         final String zipTmpDir = TMP + "cnes_out/" + businessDate.toString() + "/";
         copyFilesToTmpDir(cnes.values(), zipTmpDir, "CNE");
 
@@ -108,6 +114,7 @@ public class ZipAndUploadService {
     public void zipRaoResultsAndSendToOutputs(final String targetMinioFolder,
                                               final Map<TaskDto, ProcessFileDto> raoResults,
                                               final LocalDate businessDate) {
+        LOGGER.info("Starting zipRaoResultsAndSendToOutputs for business date {}", businessDate);
         final String zipTmpDir = TMP + "raoResults_out/" + businessDate.toString() + "/";
         copyFilesToTmpDir(raoResults.values(), zipTmpDir, "RaoResult");
 
@@ -145,6 +152,7 @@ public class ZipAndUploadService {
                                     final FlowBasedConstraintDocument fbConstraintDocument,
                                     final LocalDate businessDate,
                                     final int version) {
+        LOGGER.info("Starting uploadCbcoraToMinio for business date {}", businessDate);
         final byte[] fbConstraintBytes = JaxbUtil.writeInBytes(FlowBasedConstraintDocument.class, fbConstraintDocument);
         final String filename = NamingRules.generateCbcoraFilename(businessDate, version);
         final String destinationPath = NamingRules.generateOutputsDestinationPath(targetMinioFolder, filename);
@@ -156,6 +164,7 @@ public class ZipAndUploadService {
                                       final byte[] metadataCsvBytes,
                                       final String businessDate,
                                       final int version) {
+        LOGGER.info("Starting uploadMetadataToMinio for business date {}", businessDate);
         final String filename = NamingRules.generateMetadataFilename(businessDate, version);
         final String destinationPath = NamingRules.generateOutputsDestinationPath(targetMinioFolder, filename);
         final String errorMessage = String.format("Exception occurred while uploading metadata file for business date %s", businessDate);
@@ -166,6 +175,7 @@ public class ZipAndUploadService {
                                          final ResponseMessageType raoResponse,
                                          final LocalDate businessDate,
                                          final int version) {
+        LOGGER.info("Starting uploadRaoResponseToMinio for business date {}", businessDate);
         final byte[] raoResponseBytes = JaxbUtil.marshallMessageAndSetJaxbProperties(raoResponse);
         final String filename = NamingRules.generateRaoResponseFilename(businessDate, version);
         final String destinationPath = NamingRules.generateOutputsDestinationPath(targetMinioFolder, filename);
@@ -177,6 +187,7 @@ public class ZipAndUploadService {
                                      final byte[] refProgBytes,
                                      final LocalDate businessDate,
                                      final int version) {
+        LOGGER.info("Starting uploadRefProgToMinio for business date {}", businessDate);
         final String fileName = NamingRules.generateRefProgFileName(businessDate, version);
         final String destinationPath = NamingRules.generateOutputsDestinationPath(targetMinioFolder, fileName);
         final String errorMessage = String.format("Exception occurred while uploading RefProg file for business date %s", businessDate);

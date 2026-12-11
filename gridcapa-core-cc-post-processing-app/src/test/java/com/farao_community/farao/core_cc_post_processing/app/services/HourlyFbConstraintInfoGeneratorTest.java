@@ -108,7 +108,7 @@ class HourlyFbConstraintInfoGeneratorTest {
         final ProcessFileDto raoResultProcessFile = new ProcessFileDto("raoResult.json", "", ProcessFileStatus.VALIDATED, "raoResult.json", "docId", OffsetDateTime.now());
 
         final TaskDto taskDto = Utils.SUCCESS_TASK_2023;
-        doReturn(network).when(fileImporter).importNetwork(networkProcessFile);
+        doReturn(network).when(fileImporter).importNetwork(networkProcessFile, List.of());
         doReturn(getFbConstraintCracCreationParameters()).when(fileImporter).getFbConstraintCracCreationParameters(any(), any(), any(), any(), eq(network));
         doReturn(crac).when(fileImporter).importCrac(eq(cracProcessFile), any(), eq(network));
         doReturn(cracCreationContext).when(fileImporter).importCracCreationContext(eq(cracProcessFile), any(), eq(network));
