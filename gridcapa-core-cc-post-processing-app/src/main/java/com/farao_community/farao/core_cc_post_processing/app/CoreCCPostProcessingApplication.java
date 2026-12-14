@@ -18,7 +18,9 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 @EnableConfigurationProperties({CoreCCPostProcessingConfiguration.class})
 @EnableWebMvc
 @SuppressWarnings("hideutilityclassconstructor")
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {
+    "com.farao_community.farao.core_cc_post_processing.app", "com.farao_community.farao.gridcapa_core_cc.common"
+})
 public class CoreCCPostProcessingApplication {
     public static void main(String[] args) {
         SpringApplication.run(CoreCCPostProcessingApplication.class, args);

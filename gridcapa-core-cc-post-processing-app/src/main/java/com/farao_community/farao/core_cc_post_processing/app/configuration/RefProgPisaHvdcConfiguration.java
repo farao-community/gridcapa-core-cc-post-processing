@@ -9,25 +9,19 @@ package com.farao_community.farao.core_cc_post_processing.app.configuration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
  * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com>}
  */
 @Configuration
-@ConfigurationProperties("core-cc-post-processing.pisa-hvdc")
-public class PisaHvdcConfiguration {
+@ConfigurationProperties("pisa-hvdc")
+public class RefProgPisaHvdcConfiguration {
     private final Map<String, String> refprogTimeseriesToGenerators = new HashMap<>();
-    private final List<String> virtualHubCodes = new ArrayList<>();
 
     public Map<String, String> getRefprogTimeseriesToGenerators() {
         return refprogTimeseriesToGenerators;
     }
 
-    public List<String> getVirtualHubCodes() {
-        return virtualHubCodes;
-    }
 }

@@ -6,13 +6,15 @@
  */
 package com.farao_community.farao.core_cc_post_processing.app.services;
 
-import com.farao_community.farao.core_cc_post_processing.app.configuration.PisaHvdcConfiguration;
+import com.farao_community.farao.core_cc_post_processing.app.configuration.RefProgPisaHvdcConfiguration;
 import com.farao_community.farao.core_cc_post_processing.app.exception.CoreCCPostProcessingInternalException;
 import com.farao_community.farao.core_cc_post_processing.app.referenceprogram.IntervalType;
 import com.farao_community.farao.core_cc_post_processing.app.referenceprogram.PublicationDocument;
 import com.farao_community.farao.core_cc_post_processing.app.referenceprogram.PublicationTimeSeriesType;
 import com.farao_community.farao.gridcapa.task_manager.api.ProcessFileDto;
 import com.farao_community.farao.gridcapa.task_manager.api.TaskDto;
+import com.farao_community.farao.gridcapa_core_cc.common.configuration.PisaHvdcConfiguration;
+import com.farao_community.farao.gridcapa_core_cc.common.services.PisaService;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.openrao.commons.TemporalData;
 import com.powsybl.openrao.commons.TemporalDataImpl;
@@ -68,14 +70,15 @@ public class RefProgGenerator {
 
     public RefProgGenerator(final FileImporter fileImporter,
                             final PisaService pisaService,
-                            final PisaHvdcConfiguration pisaHvdcConfiguration) throws JAXBException {
+                            final PisaHvdcConfiguration pisaHvdcConfiguration,
+                            final RefProgPisaHvdcConfiguration refProgPisaHvdcConfiguration) throws JAXBException {
         this.refProgMarshaller = JAXBContext.newInstance(PublicationDocument.class).createMarshaller();
         refProgMarshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
 
         this.fileImporter = fileImporter;
         this.pisaService = pisaService;
         this.pisaVirtualHubsCodes = pisaHvdcConfiguration.getVirtualHubCodes();
-        this.pisaRefprogTimeseriesToGenerators = pisaHvdcConfiguration.getRefprogTimeseriesToGenerators();
+        this.pisaRefprogTimeseriesToGenerators = refProgPisaHvdcConfiguration.getRefprogTimeseriesToGenerators();
     }
 
     public ByteArrayOutputStream generate(final Set<TaskDto> tasksToPostProcess,
