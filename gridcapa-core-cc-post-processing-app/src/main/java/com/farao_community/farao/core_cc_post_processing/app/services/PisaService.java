@@ -10,9 +10,11 @@ import com.farao_community.farao.core_cc_post_processing.app.configuration.PisaH
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.Terminal;
 import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.iidm.network.extensions.ActivePowerControl;
 import com.powsybl.iidm.network.impl.extensions.ActivePowerControlImpl;
+import com.powsybl.iidm.network.regulation.RegulationMode;
 import com.powsybl.openrao.virtualhubs.VirtualHub;
 import org.apache.commons.lang3.function.TriConsumer;
 import org.slf4j.Logger;
@@ -62,7 +64,7 @@ public class PisaService {
                 if (oppositeVirtualHubOpt.isEmpty()) {
                     BUSINESS_WARNS.warn("Opposite hub {} couldn't be found, VirtualHub {} will be ignored", oppositeHubCode, virtualHubCode);
                 } else {
-                    // For now we work with monopolar HVDC. Bipolar mode will be implemented in the future.
+                    // For now we work with monopolar HVDC. TODO Bipolar mode will be implemented in the future.
                     final VirtualHub oppositeVirtualHub = oppositeVirtualHubOpt.get();
 
                     consumer.accept(network, virtualHub, oppositeVirtualHub);
@@ -117,28 +119,34 @@ public class PisaService {
     private void updateGeneratorWithGeneration(final String generatorId, final BoundaryLine boundaryLine) {
         final BoundaryLine.Generation generation = boundaryLine.getGeneration();
         if (generation != null) {
-            final VoltageLevel voltageLevel = boundaryLine.getTerminal().getVoltageLevel();
+            final Terminal terminal = boundaryLine.getTerminal();
+            final VoltageLevel voltageLevel = terminal.getVoltageLevel();
             voltageLevel.getGeneratorStream()
                 .filter(g -> g.getId().equals(generatorId))
                 .findAny()
                 .ifPresentOrElse(
-                    generator -> updateGeneratorWithGeneration(generator, generation),
+                    generator -> updateGeneratorWithGeneration(generator, generation, terminal),
                     () -> LOGGER.warn("Boundary line {} doesn't have any generator matching id {}", boundaryLine.getId(), generatorId)
                 );
         }
     }
 
-    private void updateGeneratorWithGeneration(final Generator generator, final BoundaryLine.Generation generation) {
+    private void updateGeneratorWithGeneration(final Generator generator,
+                                               final BoundaryLine.Generation generation,
+                                               final Terminal terminal) {
         generator.setMaxP(Math.min(generation.getMaxP(), 99999));
         generator.setMinP(Math.max(generation.getMinP(), -99999));
         generator.setTargetP(generation.getTargetP());
         generator.setLocalTargetQ(generation.getTargetQ());
         generator.setLocalTargetV(generation.getTargetV());
-        // TODO Décider si on doit garder ça (et donc comment on remplit le mode) ou si on le supprime
-        // generator.newVoltageRegulation()
-        //     .withRegulating(generation.isVoltageRegulationOn())
-        //     .withMode(RegMod)
-        //     .build();
+        if (generation.isVoltageRegulationOn()) {
+            generator.newVoltageRegulation()
+                .withRegulating(generation.isVoltageRegulationOn())
+                .withMode(RegulationMode.VOLTAGE)
+                .withTerminal(terminal)
+                .withTargetValue(generation.getTargetV())
+                .build();
+        }
         generator.newMinMaxReactiveLimits()
             .setMaxQ(generation.getReactiveLimits().getMaxQ(Math.min(generation.getTargetP(), 99999)))
             .setMinQ(generation.getReactiveLimits().getMinQ(Math.max(generation.getTargetP(), -99999)))

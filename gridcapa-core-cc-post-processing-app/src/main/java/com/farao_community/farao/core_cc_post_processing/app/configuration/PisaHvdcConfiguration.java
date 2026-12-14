@@ -30,8 +30,4 @@ public class PisaHvdcConfiguration {
     public List<String> getVirtualHubCodes() {
         return virtualHubCodes;
     }
-
-    public record RefprogTimeseriesToGenerator(String timeseriesId, String generatorId) {
-
-    }
 }

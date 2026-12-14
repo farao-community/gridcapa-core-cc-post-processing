@@ -101,8 +101,9 @@ class FileImporterTest {
 
     @Test
     void importNetworkTest() {
-        Mockito.doNothing().when(coreUcteNetworkImporter).processNetworkForCoreCC(Mockito.any(), Mockito.any());
         Mockito.when(minioAdapter.getFileFromFullPath("network.uct")).thenReturn(networkInputStream);
+        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.any(), Mockito.eq(networkInputStream), Mockito.anyList()))
+            .thenReturn(network);
         Assertions.assertThat(fileImporter.importNetwork(networkProcessFile, List.of())).isNotNull();
     }
 

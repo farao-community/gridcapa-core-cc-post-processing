@@ -56,9 +56,7 @@ public class FileImporter {
 
     public Network importNetwork(final ProcessFileDto cgmProcessFile, final List<VirtualHub> virtualHubs) {
         try (final InputStream networkInputStream = minioAdapter.getFileFromFullPath(cgmProcessFile.getFilePath())) {
-            final Network network = Network.read(cgmProcessFile.getFilename(), networkInputStream);
-            coreUcteNetworkImporter.processNetworkForCoreCC(network, virtualHubs);
-            return network;
+            return coreUcteNetworkImporter.loadNetwork(cgmProcessFile.getFilename(), networkInputStream, virtualHubs);
         } catch (final IOException e) {
             throw new CoreCCPostProcessingInternalException(
                 String.format("Exception occurred during import of network %s", cgmProcessFile.getFilename()),
@@ -102,7 +100,7 @@ public class FileImporter {
     public FlowBasedConstraintDocument importNativeCrac(ProcessFileDto cracFileDto) {
         try (final InputStream cracInputStream = minioAdapter.getFileFromFullPath(cracFileDto.getFilePath())) {
             return (FlowBasedConstraintDocument) fbConstraintDocumentUnmarshaller.unmarshal(cracInputStream);
-        } catch (JAXBException | IOException e) {
+        } catch (final JAXBException | IOException e) {
             throw new CoreCCPostProcessingInternalException(
                 String.format("Exception occurred during native import of CRAC file %s", cracFileDto.getFilename()),
                 e

@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -31,6 +32,12 @@ public class CoreUcteNetworkImporter {
 
     public CoreUcteNetworkImporter(final PisaService pisaService) {
         this.pisaService = pisaService;
+    }
+
+    public Network loadNetwork(final String filename, final InputStream inputStream, final List<VirtualHub> virtualHubs) {
+        final Network network = Network.read(filename, inputStream);
+        processNetworkForCoreCC(network, virtualHubs);
+        return network;
     }
 
     public Network loadNetwork(final Path path, final List<VirtualHub> virtualHubs) {

@@ -53,24 +53,28 @@ import java.util.stream.Collectors;
 public class RefProgGenerator {
     private static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
     private static final String FRANCE_COUNTRY_CODE = "FR";
+    private static final String FR_INOR_TIMESERIES_ID = "FR-INOR";
+    private static final String CBCORA_FILETYPE = "CBCORA";
+    private static final String REFPROG_FILETYPE = "REFPROG";
+    private static final String VIRTUALHUB_FILETYPE = "VIRTUALHUB";
     private static final Logger LOGGER = LoggerFactory.getLogger(RefProgGenerator.class);
 
     private final Marshaller refProgMarshaller;
 
     private final FileImporter fileImporter;
-    private final List<String> pisaVirtualHubsCodes;
     private final PisaService pisaService;
-    private Map<String, String> pisaRefprogTimeseriesToGenerators;
+    private final Map<String, String> pisaRefprogTimeseriesToGenerators;
+    private final List<String> pisaVirtualHubsCodes;
 
     public RefProgGenerator(final FileImporter fileImporter,
-                            final PisaHvdcConfiguration pisaHvdcConfiguration,
-                            final PisaService pisaService) throws JAXBException {
+                            final PisaService pisaService,
+                            final PisaHvdcConfiguration pisaHvdcConfiguration) throws JAXBException {
         this.refProgMarshaller = JAXBContext.newInstance(PublicationDocument.class).createMarshaller();
         refProgMarshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
 
         this.fileImporter = fileImporter;
-        this.pisaVirtualHubsCodes = pisaHvdcConfiguration.getVirtualHubCodes();
         this.pisaService = pisaService;
+        this.pisaVirtualHubsCodes = pisaHvdcConfiguration.getVirtualHubCodes();
         this.pisaRefprogTimeseriesToGenerators = pisaHvdcConfiguration.getRefprogTimeseriesToGenerators();
     }
 
@@ -80,9 +84,9 @@ public class RefProgGenerator {
         // Get files and data that are common to all timestamps of the business date
         final TaskDto firstTasksToPostProcess = tasksToPostProcess.stream().findFirst().orElseThrow();
         final LocalDate businessDate = LocalDate.from(firstTasksToPostProcess.getTimestamp());
-        final ProcessFileDto cracFileDto = getInputFile(firstTasksToPostProcess, "CBCORA");
-        final ProcessFileDto refProgFileDto = getInputFile(firstTasksToPostProcess, "REFPROG");
-        final ProcessFileDto virtualhubsFileDto = getInputFile(firstTasksToPostProcess, "VIRTUALHUB");
+        final ProcessFileDto cracFileDto = getInputFile(firstTasksToPostProcess, CBCORA_FILETYPE);
+        final ProcessFileDto refProgFileDto = getInputFile(firstTasksToPostProcess, REFPROG_FILETYPE);
+        final ProcessFileDto virtualhubsFileDto = getInputFile(firstTasksToPostProcess, VIRTUALHUB_FILETYPE);
 
         LOGGER.info("Starting generation of RefProg output file for business date {}", businessDate);
 
@@ -140,9 +144,6 @@ public class RefProgGenerator {
         // Network is needed to build the CRAC
         final Network network = fileImporter.importNetwork(cgmFileDto, virtualHubs);
 
-        final Map<String, String> pisaGeneratorNamesAndCountries = pisaService.getPisaGeneratorNamesAndCountries(network, virtualHubs);
-        LOGGER.info("pisaGeneratorNamesAndCountries: {}", pisaGeneratorNamesAndCountries); // TODO Better log
-
         // CRAC is needed to get preventive state and PiSA HVDC range actions
         final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = fileImporter.getFbConstraintCracCreationParameters(
             timestamp, internalHvdcs, virtualHubs, pisaVirtualHubsCodes, network
@@ -155,6 +156,8 @@ public class RefProgGenerator {
         final RaoResult raoResult = fileImporter.importRaoResult(raoResultFileDto, crac);
 
         final State preventiveState = crac.getPreventiveState();
+
+        final Map<String, String> pisaGeneratorNamesAndCountries = pisaService.getPisaGeneratorNamesAndCountries(network, virtualHubs);
 
         final AtomicReference<Double> frPisaSetpointVariation = new AtomicReference<>(0.);
         final Map<String, Double> setpointsAfterPra = new HashMap<>();
@@ -200,7 +203,7 @@ public class RefProgGenerator {
             // To update PISA setpoints in RefProg, we need optimized setpoints on both sides of the HVDC, but only if the RA has been activated (else we keep existing value)
             if (raoResult.isActivatedDuringState(preventiveState, rangeAction)) {
                 final double postPraSetpoint = postPraOptimizedSetpoint * distributionKey;
-                LOGGER.debug("Setpoint after PRA for range action {} (Generatlr {}): {}", rangeAction.getId(), generatorName, postPraSetpoint);
+                LOGGER.debug("Setpoint after PRA for range action {} (Generator {}): {}", rangeAction.getId(), generatorName, postPraSetpoint);
                 setpointsAfterPra.put(generatorName, postPraSetpoint); // generator -> setpoint
             } else {
                 LOGGER.debug("Range action {} was not activated at preventive state", rangeAction.getId());
@@ -222,35 +225,25 @@ public class RefProgGenerator {
             refProgMarshaller.marshal(document, outputStream);
             return outputStream;
         } catch (final JAXBException e) {
-            throw new CoreCCPostProcessingInternalException(String.format("Cannot generate updated RefProg for business date %s", businessDate), e);
+            throw new CoreCCPostProcessingInternalException(
+                String.format("Cannot generate updated RefProg for business date %s", businessDate),
+                e
+            );
         }
     }
 
     private void updateRefProgXmlDocument(final PublicationDocument publicationDocument,
-                                                 final TemporalData<Double> frPisaSetpointVariations,
-                                                 final TemporalData<Map<String, Double>> postPraPisaSetpoints) {
+                                          final TemporalData<Double> frPisaSetpointVariations,
+                                          final TemporalData<Map<String, Double>> postPraPisaSetpoints) {
         for (final PublicationTimeSeriesType pubTS : publicationDocument.getPublicationTimeSeries()) {
             final String timeSeriesIdentification = pubTS.getTimeSeriesIdentification().getV();
 
-            if ("FR-INOR".equals(timeSeriesIdentification)) {
+            if (FR_INOR_TIMESERIES_ID.equals(timeSeriesIdentification)) {
                 updateFrItValues(pubTS, frPisaSetpointVariations);
             }
             if (pisaRefprogTimeseriesToGenerators.containsKey(timeSeriesIdentification)) {
                 updatePisaValues(pubTS, postPraPisaSetpoints, pisaRefprogTimeseriesToGenerators.get(timeSeriesIdentification));
             }
-            // TODO Ideally, have the timeSeriesIdentification->generator association in configuration instead of hardcoded
-//            switch (timeSeriesIdentification) {
-//                case "FR-INOR" -> updateFrItValues(pubTS, frPisaSetpointVariations);
-//
-//                case "INOR-FR_IT_SAV_PIE" -> updatePisaValues(pubTS, postPraPisaSetpoints, "IPI_GI11_generator");
-//                case "FR-FR_FR_SAV_PIE" -> updatePisaValues(pubTS, postPraPisaSetpoints, "FG.ILE14_generator");
-//                case "INOR-FR_IT_SAV_PIE_2" -> updatePisaValues(pubTS, postPraPisaSetpoints, "IPI_GI12_generator");
-//                case "FR-FR_FR_SAV_PIE_2" -> updatePisaValues(pubTS, postPraPisaSetpoints, "FG.ILE12_generator");
-//
-//                default -> {
-//                    // Nothing to do for non FR-IT exchanges
-//                }
-//            }
         }
     }
 
@@ -260,40 +253,28 @@ public class RefProgGenerator {
         final List<OffsetDateTime> sortedTimestamps = frPisaSetpointVariations.getTimestamps();
         final List<IntervalType> intervals = pubTS.getPeriod().getFirst().getInterval();
 
-        final String sortedTimestampsToString = sortedTimestamps.stream().map(OffsetDateTime::toString).collect(Collectors.joining(", "));
-        LOGGER.info("sortedTimestamps: {} (size: {})", sortedTimestampsToString, sortedTimestamps.size());
-        final String intervalsToString = intervals.stream().map(i -> ToStringBuilder.reflectionToString(i, ToStringStyle.JSON_STYLE)).collect(Collectors.joining(", "));
-        LOGGER.info("intervals: {} (size: {})", intervalsToString, intervals.size());
-        // TODO Improve logs for debug
         // There should be one interval for each timestamp
-        if (sortedTimestamps.size() != intervals.size()) {
-            throw new CoreCCPostProcessingInternalException(
-                "Cannot update FR-INOR values in RefProg: timestamps size and intervals size don't match"
-            );
-        }
-
-        // TODO Should we check that timestamp matches interval or do we trust input data?
-        //  final Map<Integer, Interval> positionsMap = IntervalUtil.getPositionsMap(periodType.getTimeInterval().getV());
+        checkTimestampsAndIntervalsMatch(sortedTimestamps, intervals, FR_INOR_TIMESERIES_ID);
 
         // For each interval, we update the setpoint if needed
         for (int i = 0; i < intervals.size(); i++) {
             final IntervalType interval = intervals.get(i);
             final OffsetDateTime timestamp = sortedTimestamps.get(i);
-            final String intervalToString = ToStringBuilder.reflectionToString(interval, ToStringStyle.JSON_STYLE);
-            LOGGER.info("Working on timestamp: {} and interval: {}", timestamp, intervalToString);
 
             final double initialValue = interval.getQty().getV().doubleValue();
             // One variation is added for each timestamp in frPisaSetpointVariations (see code of generate() method), even if the variation is 0, so we throw if no data corresponds to timestamp
             final double frPisaSetpointVariation = frPisaSetpointVariations.getData(timestamp)
                 .orElseThrow(() -> new CoreCCPostProcessingInternalException(
-                    String.format("Cannot update FR-IT values in RefProg: missing setpoint variation for timestamp %s", timestamp))
+                    String.format(
+                        "Cannot update %s values in RefProg: missing setpoint variation for timestamp %s", FR_INOR_TIMESERIES_ID, timestamp
+                    ))
                 );
-            LOGGER.info(
-                "Timestamp {} --- Initial value in RefProg: {} ; variation: {} ; new value: {}",
-                timestamp, initialValue, frPisaSetpointVariation, initialValue - frPisaSetpointVariation
-            );
             final double newValue = initialValue - frPisaSetpointVariation;
 
+            LOGGER.info(
+                "Timestamp {} --- Initial value in RefProg: {} ; variation: {} ; new value: {}",
+                timestamp, initialValue, frPisaSetpointVariation, newValue
+            );
             interval.getQty().setV(BigDecimal.valueOf(newValue));
         }
     }
@@ -301,28 +282,17 @@ public class RefProgGenerator {
     private static void updatePisaValues(final PublicationTimeSeriesType pubTS,
                                          final TemporalData<Map<String, Double>> postPraPisaSetpoints,
                                          final String generatorName) {
-        LOGGER.info("Updating value for {} time series", pubTS.getTimeSeriesIdentification().getV());
+        final String timeseriesId = pubTS.getTimeSeriesIdentification().getV();
+        LOGGER.info("Updating value for {} time series", timeseriesId);
         final List<OffsetDateTime> sortedTimestamps = postPraPisaSetpoints.getTimestamps();
         final List<IntervalType> intervals = pubTS.getPeriod().getFirst().getInterval();
 
-        final String sortedTimestampsToString = sortedTimestamps.stream().map(OffsetDateTime::toString).collect(Collectors.joining(", "));
-        LOGGER.info("sortedTimestamps: {} (size: {})", sortedTimestampsToString, sortedTimestamps.size());
-        final String intervalsToString = intervals.stream().map(i -> ToStringBuilder.reflectionToString(i, ToStringStyle.JSON_STYLE)).collect(Collectors.joining(", "));
-        LOGGER.info("intervals: {} (size: {})", intervalsToString, intervals.size());
-
-        // There should be one interval for each timestamp
-        if (sortedTimestamps.size() != intervals.size()) {
-            throw new CoreCCPostProcessingInternalException(
-                "Cannot update PISA values in RefProg: timestamps size and intervals size don't match"
-            );
-        }
+        checkTimestampsAndIntervalsMatch(sortedTimestamps, intervals, timeseriesId);
 
         // For each interval, we update the setpoint if needed
         for (int i = 0; i < intervals.size(); i++) {
             final IntervalType interval = intervals.get(i);
             final OffsetDateTime timestamp = sortedTimestamps.get(i);
-            final String intervalToString = ToStringBuilder.reflectionToString(interval, ToStringStyle.JSON_STYLE);
-            LOGGER.info("Working on timestamp: {} and interval: {}", timestamp, intervalToString);
 
             final double initialValue = interval.getQty().getV().doubleValue();
             // One Map is added for each timestamp in postPraPisaSetpoints (see code of generate() method), even if the Map is empty, so we throw if no data corresponds to timestamp
@@ -333,11 +303,30 @@ public class RefProgGenerator {
                 .entrySet().stream()
                 .filter(entry -> entry.getKey().equals(generatorName))
                 .mapToDouble(Map.Entry::getValue)
-                .findFirst().orElse(initialValue);
+                .findFirst().orElse(initialValue); // If a new value was provided for the generator, use it. Else, keep initial value.
 
-            LOGGER.info("Timestamp {} --- Generator: {} --- Initial value in RefProg: {} ; new value: {}", timestamp, generatorName, initialValue, newValue);
-            // If a new value was provided for the generator, use it. Else, keep initial value.
+            LOGGER.info(
+                "Timestamp {} --- Generator: {} --- Initial value in RefProg: {} ; new value: {}",
+                timestamp, generatorName, initialValue, newValue
+            );
             interval.getQty().setV(BigDecimal.valueOf(newValue));
         }
+    }
+
+    private static void checkTimestampsAndIntervalsMatch(final List<OffsetDateTime> sortedTimestamps,
+                                                         final List<IntervalType> intervals,
+                                                         final String timeseriesId) {
+        // There should be one interval for each timestamp
+        if (sortedTimestamps.size() != intervals.size()) {
+            LOGGER.info("Found {} timestamps and {} intervals", sortedTimestamps.size(), intervals.size());
+            final String sortedTimestampsToString = sortedTimestamps.stream().map(OffsetDateTime::toString).collect(Collectors.joining(", "));
+            LOGGER.info("Sorted timestamps: {}", sortedTimestampsToString);
+
+            throw new CoreCCPostProcessingInternalException(
+                "Cannot update " + timeseriesId + " values in RefProg: timestamps size and intervals size don't match"
+            );
+        }
+
+        // TODO Should we check that timestamp matches interval or do we trust input data?
     }
 }
