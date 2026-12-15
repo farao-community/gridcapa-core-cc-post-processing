@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>gridcapa-core-cc-post-processing</artifactId>
-    <version>1.25.1-CE-SNAPSHOT-261214-1238</version>
+    <version>1.25.1-CE-SNAPSHOT-261215-0840</version>
     <packaging>pom</packaging>
 
     <name>GridCapa CORE CC post-processing</name>
@@ -52,7 +52,7 @@
 
 
     <properties>
-        <core-cc-runner.version>1.29.1-CE-SNAPSHOT-261214-1408</core-cc-runner.version>
+        <core-cc-runner.version>1.29.1-CE-SNAPSHOT-261215-0840</core-cc-runner.version>
         <task-manager.version>1.39.0</task-manager.version>
         <farao.dependencies.version>1.51.1-CE-SNAPSHOT-261209-1715</farao.dependencies.version>
         <gridcapa.starter.minio.version>1.8.0</gridcapa.starter.minio.version>
