@@ -111,7 +111,7 @@ class HourlyFbConstraintInfoGenerator {
                                                                 final InputStream cracInputStream) {
         final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = new FbConstraintCracCreationParameters();
         fbConstraintCracCreationParameters.setTimestamp(taskDto.getTimestamp());
-        fbConstraintCracCreationParameters.setInternalHvdcs(internalHvdcs);
+        fbConstraintCracCreationParameters.addHvdcElementsFromInternalHvdcs(internalHvdcs);
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, fbConstraintCracCreationParameters);
         final Network network = getNetworkOfTaskDto(cgmProcessFile);
 
