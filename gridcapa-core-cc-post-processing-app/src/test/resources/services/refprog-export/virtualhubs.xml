@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Created="2026-12-12T11:00:43Z" xsi:noNamespaceSchemaLocation="configuration-32.xsd">
+  <DocumentIdentification v="virtualhubs-test" />
+  <Sender Code="CORE" Eic="17XTSO-CS------W" Type="CCO" />
+  <Receiver Code="CORESO" Eic="22XCORESO------S" Type="RSC" />
+  <MarketAreas>
+    <MarketArea Code="FR" Eic="10YFR-RTE------C" MCParticipant="true" AHC="false" techCounterparty="false" SDAC="false" SynchronousArea="CNE"/>
+    <MarketArea Code="IT" Eic="10YIT-GRTN-----B" MCParticipant="false" AHC="false" techCounterparty="false" SDAC="false" SynchronousArea="CNE"/>
+  </MarketAreas>
+  <VirtualHubs>
+    <VirtualHub Eic="17Y000000930816F" Code="IT_FRIT1" RelatedMA="IT" OppositeHub="FR_FRIT1" MCParticipant="true" NodeName="XFR.IT11" AHC="false" SDAC="false" SplittingFactor="0.8" rLF="1"/>
+    <VirtualHub Eic="17Y000000930817D" Code="FR_FRIT1" RelatedMA="FR" OppositeHub="IT_FRIT1" MCParticipant="true" NodeName="XFR.IT12" AHC="false" SDAC="false" SplittingFactor="0.8" rLF="1"/>
+    <VirtualHub Eic="17Y000002396295E" Code="IT_FRIT2" RelatedMA="IT" OppositeHub="FR_FRIT2" MCParticipant="true" NodeName="XFR.IT13" AHC="false" SDAC="false" SplittingFactor="0.8" rLF="1"/>
+    <VirtualHub Eic="17Y000002400999I" Code="FR_FRIT2" RelatedMA="FR" OppositeHub="IT_FRIT2" MCParticipant="true" NodeName="XFR.IT14" AHC="false" SDAC="false" SplittingFactor="0.8" rLF="1"/>
+  </VirtualHubs>
+</Configuration>

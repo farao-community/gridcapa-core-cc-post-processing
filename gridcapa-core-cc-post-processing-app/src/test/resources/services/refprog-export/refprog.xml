@@ -1,0 +1,167 @@
+<?xml version='1.0' encoding='utf-8'?>
+<PublicationDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" DtdRelease="0" DtdVersion="1"
+                     xsi:noNamespaceSchemaLocation="publication-document-v2r0.xsd">
+    <DocumentIdentification v="refprog-test"/>
+    <DocumentVersion v="1"/>
+    <DocumentType v="A45"/>
+    <ProcessType v="A01"/>
+    <SenderIdentification v="17XTSO-CS------W" codingScheme="A01"/>
+    <SenderRole v="A36"/>
+    <ReceiverIdentification v="22XCORESO------S" codingScheme="A01"/>
+    <ReceiverRole v="A04"/>
+    <CreationDateTime v="2026-12-01T19:51:41Z"/>
+    <PublicationTimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+    <Domain v="10Y1001C--00059P" codingScheme="A01"/>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="FR-ES"/>
+        <BusinessType v="A66"/>
+        <InArea v="10YES-REE------0" codingScheme="A01"/>
+        <OutArea v="10YFR-RTE------C" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="1430"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="1259"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="FR-INOR"/>
+        <BusinessType v="A66"/>
+        <InArea v="10Y1001A1001A73I" codingScheme="A01"/>
+        <OutArea v="10YFR-RTE------C" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="3721"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="3734"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="CH-INOR"/>
+        <BusinessType v="A66"/>
+        <InArea v="10Y1001A1001A73I" codingScheme="A01"/>
+        <OutArea v="10YCB-SWITZERL-D" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="2485"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="2528"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="ICAL-ISOU"/>
+        <BusinessType v="A66"/>
+        <InArea v="10Y1001A1001A788" codingScheme="A01"/>
+        <OutArea v="10Y1001C--00096J" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="-262.322"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="-262.322"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="INOR-FR_IT_HVDC"/>
+        <BusinessType v="A66"/>
+        <InArea v="17Y000000930816F" codingScheme="A01"/>
+        <OutArea v="10Y1001A1001A73I" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="-600"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="-600"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="INOR-FR_IT_HVDC_2"/>
+        <BusinessType v="A66"/>
+        <InArea v="17Y000002396295E" codingScheme="A01"/>
+        <OutArea v="10Y1001A1001A73I" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="-600"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="-600"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="FR-FR_FR_HVDC"/>
+        <BusinessType v="A66"/>
+        <InArea v="17Y000000930817D" codingScheme="A01"/>
+        <OutArea v="10YFR-RTE------C" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="600"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="600"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+    <PublicationTimeSeries>
+        <TimeSeriesIdentification v="FR-FR_FR_HVDC_2"/>
+        <BusinessType v="A66"/>
+        <InArea v="17Y000002400999I" codingScheme="A01"/>
+        <OutArea v="10YFR-RTE------C" codingScheme="A01"/>
+        <MeasureUnitQuantity v="MAW"/>
+        <Period>
+            <TimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z"/>
+            <Resolution v="PT60M"/>
+            <Interval>
+                <Pos v="1"/>
+                <Qty v="600"/>
+            </Interval>
+            <Interval>
+                <Pos v="2"/>
+                <Qty v="600"/>
+            </Interval>
+        </Period>
+    </PublicationTimeSeries>
+</PublicationDocument>

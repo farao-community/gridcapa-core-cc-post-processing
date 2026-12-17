@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FlowBasedConstraintDocument xmlns="flowbased" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" DtdRelease="0" DtdVersion="4" xsi:noNamespaceSchemaLocation="flowbasedconstraintdocument-24.xsd">
+  <DocumentIdentification v="cbcora-test" />
+  <DocumentVersion v="2" />
+  <DocumentType v="B06" />
+  <ProcessType v="A01" />
+  <SenderIdentification codingScheme="A01" v="17XTSO-CS------W" />
+  <SenderRole v="A36" />
+  <ReceiverIdentification codingScheme="A01" v="22XCORESO------S" />
+  <ReceiverRole v="A44" />
+  <CreationDateTime v="2026-12-02T19:52:09Z" />
+  <ConstraintTimeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z" />
+  <Domain codingScheme="A01" v="10Y1001C--00059P" />
+  <criticalBranches>
+  </criticalBranches>
+  <complexVariants>
+    <complexVariant id="PRA_HVDC_FRIT_1_IT" name="PRA_HVDC_FRIT_1_IT">
+      <timeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z" />
+      <tsoOrigin>IT</tsoOrigin>
+      <actionsSet>
+        <preventive>true</preventive>
+        <curative>false</curative>
+        <enforced>false</enforced>
+        <action type="HVDCSETPOINT">
+          <node code="XFR.IT11" />
+          <range>
+            <min>-600</min>
+            <max>600</max>
+          </range>
+          <HVDCGroupId>HVDC_FRIT_1</HVDCGroupId>
+        </action>
+      </actionsSet>
+    </complexVariant>
+    <complexVariant id="PRA_HVDC_FRIT_1_FR" name="PRA_HVDC_FRIT_1_FR">
+      <timeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z" />
+      <tsoOrigin>FR</tsoOrigin>
+      <actionsSet>
+        <preventive>true</preventive>
+        <curative>false</curative>
+        <enforced>false</enforced>
+        <action type="HVDCSETPOINT">
+          <node code="XFR.IT12" />
+          <range>
+            <min>-600</min>
+            <max>600</max>
+          </range>
+          <HVDCGroupId>HVDC_FRIT_1</HVDCGroupId>
+        </action>
+      </actionsSet>
+    </complexVariant>
+    <complexVariant id="PRA_HVDC_FRIT_2_IT" name="PRA_HVDC_FRIT_2_IT">
+      <timeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z" />
+      <tsoOrigin>IT</tsoOrigin>
+      <actionsSet>
+        <preventive>true</preventive>
+        <curative>false</curative>
+        <enforced>false</enforced>
+        <action type="HVDCSETPOINT">
+          <node code="XFR.IT13" />
+          <range>
+            <min>-1200</min>
+            <max>1200</max>
+          </range>
+          <HVDCGroupId>HVDC_FRIT_2</HVDCGroupId>
+        </action>
+      </actionsSet>
+    </complexVariant>
+    <complexVariant id="PRA_HVDC_FRIT_2_FR" name="PRA_HVDC_FRIT_2_FR">
+      <timeInterval v="2026-12-16T09:00Z/2026-12-16T11:00Z" />
+      <tsoOrigin>FR</tsoOrigin>
+      <actionsSet>
+        <preventive>true</preventive>
+        <curative>false</curative>
+        <enforced>false</enforced>
+        <action type="HVDCSETPOINT">
+          <node code="XFR.IT14" />
+          <range>
+            <min>-1200</min>
+            <max>1200</max>
+          </range>
+          <HVDCGroupId>HVDC_FRIT_2</HVDCGroupId>
+        </action>
+      </actionsSet>
+    </complexVariant>
+  </complexVariants>
+</FlowBasedConstraintDocument>

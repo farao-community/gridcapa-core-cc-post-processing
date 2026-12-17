@@ -1,0 +1,11 @@
+pisa-hvdc:
+  refprog-timeseries-to-generators:
+    INOR-FR_IT_HVDC: "ITAAAA11_generator"
+    FR-FR_FR_HVDC: "FRAAAA14_generator"
+    INOR-FR_IT_HVDC_2: "ITAAAA12_generator"
+    FR-FR_FR_HVDC_2: "FRAAAA12_generator"
+  virtual-hub-codes:
+    - "IT_FRIT1"
+    - "FR_FRIT1"
+    - "IT_FRIT2"
+    - "FR_FRIT2"
